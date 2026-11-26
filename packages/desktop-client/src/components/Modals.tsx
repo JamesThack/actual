@@ -76,6 +76,7 @@ import { PayeeAutocompleteModal } from './modals/PayeeAutocompleteModal';
 import { PluggyAiInitialiseModal } from './modals/PluggyAiInitialiseModal';
 import { ScheduledTransactionMenuModal } from './modals/ScheduledTransactionMenuModal';
 import { SelectLinkedAccountsModal } from './modals/SelectLinkedAccountsModal';
+import { ServerStatusModal } from './modals/ServerStatusModal';
 import { SimpleFinInitialiseModal } from './modals/SimpleFinInitialiseModal';
 import { StorageMigrationFailedModal } from './modals/StorageMigrationFailedModal';
 import { TagColorModal } from './modals/TagColorModal';
@@ -296,6 +297,9 @@ export function Modals() {
 
         case 'all-accounts-menu':
           return <AllAccountsMenuModal key={key} {...modal.options} />;
+
+        case 'server-status':
+          return <ServerStatusModal key={key} {...modal.options} />;
 
         case 'transaction-filters':
           return <TransactionFiltersModal key={key} {...modal.options} />;

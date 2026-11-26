@@ -208,6 +208,24 @@ budgetTypes.forEach(budgetType => {
       await expect(page).toMatchThemeScreenshots();
     });
 
+    test('shows the server status in the page header', async () => {
+      await navigation.goToBudgetPage();
+
+      // The test budget isn't connected to a server.
+      await page.getByRole('button', { name: 'No server' }).click();
+
+      const serverStatusModal = page.getByRole('dialog');
+      await expect(
+        serverStatusModal.getByRole('heading', { name: 'No server' }),
+      ).toBeVisible();
+      await expect(
+        serverStatusModal.getByRole('button', { name: 'Start using a server' }),
+      ).toBeVisible();
+      await expect(
+        serverStatusModal.getByRole('button', { name: 'Sync now' }),
+      ).toHaveCount(0);
+    });
+
     test("checks that clicking the left arrow in the page header shows the previous month's budget", async () => {
       const budgetPage = await navigation.goToBudgetPage();
 

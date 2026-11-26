@@ -28,6 +28,7 @@ import { accountQueries } from '#accounts';
 import { resetApp, setAppState } from '#app/appSlice';
 import type { SelectLinkedAccountsModalProps } from '#components/modals/SelectLinkedAccountsModal';
 import type { TransactionTableColumn } from '#components/transactions/table/columns';
+import type { ServerStatus } from '#hooks/useServerStatus';
 import { createAppAsyncThunk } from '#redux';
 import { signOut } from '#users/usersSlice';
 
@@ -589,6 +590,12 @@ export type Modal =
         ) => void;
         onSkip: (transactionId: TransactionEntity['id']) => void;
         onComplete: (transactionId: TransactionEntity['id']) => void;
+      };
+    }
+  | {
+      name: 'server-status';
+      options: {
+        status: ServerStatus;
       };
     }
   | {
