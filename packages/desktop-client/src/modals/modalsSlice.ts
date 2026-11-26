@@ -11,6 +11,7 @@ import type {
   NewRuleEntity,
   NewUserEntity,
   NoteEntity,
+  RuleConditionEntity,
   RuleEntity,
   ScheduleEntity,
   SyncServerEnableBankingAccount,
@@ -387,6 +388,17 @@ export type Modal =
       name: 'all-accounts-menu';
       options: {
         onClose?: () => void;
+      };
+    }
+  | {
+      name: 'transaction-filters';
+      options: {
+        conditions: RuleConditionEntity[];
+        conditionsOp: 'and' | 'or';
+        onApply: (
+          conditions: RuleConditionEntity[],
+          conditionsOp: 'and' | 'or',
+        ) => void;
       };
     }
   | {

@@ -8,6 +8,8 @@ export class MobileAccountPage {
   readonly balance: Locator;
   readonly noTransactionsMessage: Locator;
   readonly searchBox: Locator;
+  readonly filterButton: Locator;
+  readonly removeFilterButtons: Locator;
   readonly transactionList: Locator;
   readonly transactions: Locator;
   readonly selectedCount: Locator;
@@ -25,6 +27,10 @@ export class MobileAccountPage {
     this.balance = page.getByTestId('transactions-balance');
     this.noTransactionsMessage = page.getByText('No transactions');
     this.searchBox = page.getByPlaceholder(/^Search/);
+    this.filterButton = page.getByRole('button', { name: /^Filter/ });
+    this.removeFilterButtons = page.getByRole('button', {
+      name: 'Remove filter',
+    });
     this.transactionList = page.getByLabel('Transaction list');
     this.transactions = this.transactionList.getByRole('button');
     this.selectedCount = page.getByText(/^\d+ transactions? selected$/);
@@ -60,6 +66,19 @@ export class MobileAccountPage {
    */
   async searchByText(term: string) {
     await this.searchBox.fill(term);
+  }
+
+  /**
+   * Filter the transactions to those with the given payee
+   */
+  async filterByPayee(payee: string) {
+    await this.filterButton.click();
+    const sheet = this.page.getByRole('dialog');
+    await sheet.getByRole('textbox').click();
+    await this.page.keyboard.type(payee);
+    await this.page.keyboard.press('Enter');
+    await sheet.getByRole('button', { name: 'Apply' }).click();
+    await sheet.waitFor({ state: 'detached' });
   }
 
   async clearSearch() {

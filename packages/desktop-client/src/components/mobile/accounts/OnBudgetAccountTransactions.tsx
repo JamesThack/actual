@@ -1,8 +1,7 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { send } from '@actual-app/core/platform/client/connection';
-import type { Query } from '@actual-app/core/shared/query';
 import { isPreviewId } from '@actual-app/core/shared/transactions';
 import type {
   ScheduleEntity,
@@ -12,12 +11,12 @@ import type {
 import { TransactionListWithBalances } from '#components/mobile/transactions/TransactionListWithBalances';
 import { SchedulesProvider } from '#hooks/useCachedSchedules';
 import { useDateFormat } from '#hooks/useDateFormat';
+import { useMobileTransactionFilters } from '#hooks/useMobileTransactionFilters';
 import { useNavigate } from '#hooks/useNavigate';
 import { useOnBudgetAccounts } from '#hooks/useOnBudgetAccounts';
 import { usePreviewTransactions } from '#hooks/usePreviewTransactions';
 import { getSchedulesQuery } from '#hooks/useSchedules';
 import { useTransactions } from '#hooks/useTransactions';
-import { useTransactionsSearch } from '#hooks/useTransactionsSearch';
 import { collapseModals, pushModal } from '#modals/modalsSlice';
 import * as queries from '#queries';
 import { useDispatch } from '#redux';
@@ -35,15 +34,25 @@ export function OnBudgetAccountTransactions() {
 
 function TransactionListWithPreviews() {
   const { t } = useTranslation();
-  const baseTransactionsQuery = useCallback(
+  const dateFormat = useDateFormat() || 'MM/dd/yyyy';
+  const rootTransactionsQuery = useMemo(
     () =>
       queries.transactions('onbudget').options({ splits: 'all' }).select('*'),
     [],
   );
-
-  const [transactionsQuery, setTransactionsQuery] = useState<Query>(
-    baseTransactionsQuery(),
-  );
+  const {
+    transactionsQuery,
+    isSearching,
+    isFiltered,
+    onSearch,
+    filterConditions,
+    filterConditionsOp,
+    setFilters,
+  } = useMobileTransactionFilters({
+    rootQuery: rootTransactionsQuery,
+    dateFormat,
+  });
+  const isSubset = isSearching || isFiltered;
   const {
     transactions,
     isPending: isTransactionsLoading,
@@ -64,15 +73,8 @@ function TransactionListWithPreviews() {
       filter: onBudgetAccountsFilter,
     });
 
-  const dateFormat = useDateFormat() || 'MM/dd/yyyy';
   const dispatch = useDispatch();
   const navigate = useNavigate();
-
-  const { isSearching, search: onSearch } = useTransactionsSearch({
-    updateQuery: setTransactionsQuery,
-    resetQuery: () => setTransactionsQuery(baseTransactionsQuery()),
-    dateFormat,
-  });
 
   const onOpenTransaction = useCallback(
     (transaction: TransactionEntity) => {
@@ -133,7 +135,7 @@ function TransactionListWithPreviews() {
     [],
   );
 
-  const transactionsToDisplay = !isSearching
+  const transactionsToDisplay = !isSubset
     ? // Do not render child transactions in the list, unless searching
       previewTransactions.concat(transactions.filter(t => !t.is_child))
     : transactions;
@@ -141,13 +143,16 @@ function TransactionListWithPreviews() {
   return (
     <TransactionListWithBalances
       isLoading={
-        isSearching ? isTransactionsLoading : isPreviewTransactionsLoading
+        isSubset ? isTransactionsLoading : isPreviewTransactionsLoading
       }
       transactions={transactionsToDisplay}
       balance={balanceBindings.balance}
       isLoadingMore={isLoadingMoreTransactions}
       onLoadMore={fetchMoreTransactions}
       searchPlaceholder={t('Search On Budget Accounts')}
+      filterConditions={filterConditions}
+      filterConditionsOp={filterConditionsOp}
+      onChangeFilters={setFilters}
       onSearch={onSearch}
       onOpenTransaction={onOpenTransaction}
       showMakeTransfer

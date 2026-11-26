@@ -89,6 +89,50 @@ test.describe('Mobile Accounts', () => {
     await expect(accountPage.transactions).toHaveCount(searchedCount);
   });
 
+  test('filters transactions and keeps the filter after going back', async () => {
+    const accountsPage = await navigation.goToAccountsPage();
+    await accountsPage.waitFor();
+
+    const accountPage = await accountsPage.openNthAccount(0);
+    await accountPage.waitFor();
+
+    // Applying without touching the starter filter adds nothing.
+    await accountPage.filterButton.click();
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: 'Apply' })
+      .click();
+    await expect(accountPage.removeFilterButtons).toHaveCount(0);
+
+    await accountPage.filterByPayee('Kroger');
+    await expect(accountPage.removeFilterButtons).toHaveCount(1);
+    await expect(
+      page.getByRole('button', { name: 'payee is Kroger' }),
+    ).toBeVisible();
+    await expect(accountPage.transactions).not.toHaveCount(0);
+    await expect(
+      accountPage.transactions.filter({ hasNotText: 'Kroger' }),
+    ).toHaveCount(0);
+
+    await accountPage.transactions.first().click();
+    await new MobileTransactionEntryPage(page).waitFor();
+    await page.getByRole('button', { name: 'Back', exact: true }).click();
+    await accountPage.waitFor();
+
+    await expect(
+      page.getByRole('button', { name: 'payee is Kroger' }),
+    ).toBeVisible();
+    await expect(
+      accountPage.transactions.filter({ hasNotText: 'Kroger' }),
+    ).toHaveCount(0);
+
+    await accountPage.removeFilterButtons.first().click();
+    await expect(accountPage.removeFilterButtons).toHaveCount(0);
+    await expect(
+      accountPage.transactions.filter({ hasNotText: 'Kroger' }),
+    ).not.toHaveCount(0);
+  });
+
   test('selects the last search result while the selection bar is shown', async () => {
     const accountsPage = await navigation.goToAccountsPage();
     await accountsPage.waitFor();

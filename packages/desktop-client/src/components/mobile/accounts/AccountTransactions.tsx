@@ -1,15 +1,8 @@
-import React, {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import React, { useCallback, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
 
 import { send } from '@actual-app/core/platform/client/connection';
-import type { Query } from '@actual-app/core/shared/query';
 import { isPreviewId } from '@actual-app/core/shared/transactions';
 import type { IntegerAmount } from '@actual-app/core/shared/util';
 import type {
@@ -28,6 +21,7 @@ import { TransactionListWithBalances } from '#components/mobile/transactions/Tra
 import { useAccountPreviewTransactions } from '#hooks/useAccountPreviewTransactions';
 import { SchedulesProvider } from '#hooks/useCachedSchedules';
 import { useDateFormat } from '#hooks/useDateFormat';
+import { useMobileTransactionFilters } from '#hooks/useMobileTransactionFilters';
 import { useNavigate } from '#hooks/useNavigate';
 import { getSchedulesQuery } from '#hooks/useSchedules';
 import { useSheetValue } from '#hooks/useSheetValue';
@@ -37,7 +31,6 @@ import {
   calculateRunningBalancesTopDown,
   useTransactions,
 } from '#hooks/useTransactions';
-import { useTransactionsSearch } from '#hooks/useTransactionsSearch';
 import { collapseModals, pushModal } from '#modals/modalsSlice';
 import * as queries from '#queries';
 import { useDispatch } from '#redux';
@@ -83,7 +76,7 @@ function TransactionListWithPreviews({
     : parsedReconcileAmount;
   const isReconciling = reconcileAmount != null;
 
-  const baseTransactionsQuery = useCallback(() => {
+  const rootTransactionsQuery = useMemo(() => {
     let query = queries
       .transactions(account.id)
       .options({ splits: 'all' })
@@ -93,35 +86,25 @@ function TransactionListWithPreviews({
     }
     return query;
   }, [account.id, hideReconciled, isReconciling]);
-  const [transactionsQuery, setTransactionsQuery] = useState<Query>(
-    baseTransactionsQuery(),
-  );
 
-  const { isSearching, search } = useTransactionsSearch({
-    updateQuery: setTransactionsQuery,
-    resetQuery: () => setTransactionsQuery(baseTransactionsQuery()),
+  const {
+    transactionsQuery,
+    isSearching,
+    isFiltered,
+    onSearch,
+    filterConditions,
+    filterConditionsOp,
+    setFilters,
+  } = useMobileTransactionFilters({
+    rootQuery: rootTransactionsQuery,
     dateFormat,
   });
-
-  const searchTextRef = useRef('');
-
-  const onSearch = useCallback(
-    (searchText: string) => {
-      searchTextRef.current = searchText;
-      search(searchText);
-    },
-    [search],
-  );
-
-  useEffect(() => {
-    setTransactionsQuery(baseTransactionsQuery());
-    if (searchTextRef.current !== '') {
-      search(searchTextRef.current);
-    }
-  }, [baseTransactionsQuery, search]);
+  // Searches and filters show a subset of transactions, so their running
+  // balances and scheduled previews would be misleading.
+  const isSubset = isSearching || isFiltered;
 
   const shouldCalculateRunningBalances =
-    showRunningBalances === 'true' && !!account?.id && !isSearching;
+    showRunningBalances === 'true' && !!account?.id && !isSubset;
 
   const accountBalanceValue = useSheetValue<
     'account',
@@ -309,8 +292,8 @@ function TransactionListWithPreviews({
 
   const previewTransactionsToDisplay = isReconciling ? [] : previewTransactions;
 
-  const transactionsToDisplay = !isSearching
-    ? // Do not render child transactions in the list, unless searching
+  const transactionsToDisplay = !isSubset
+    ? // Do not render child transactions in the list, unless searching or filtering
       previewTransactionsToDisplay.concat(transactions.filter(t => !t.is_child))
     : transactions;
 
@@ -327,7 +310,7 @@ function TransactionListWithPreviews({
       )}
       <TransactionListWithBalances
         isLoading={
-          isSearching || isReconciling
+          isSubset || isReconciling
             ? isTransactionsLoading
             : isTransactionsLoading || isPreviewTransactionsLoading
         }
@@ -347,6 +330,9 @@ function TransactionListWithPreviews({
         onRefresh={onRefresh}
         isReconciling={isReconciling}
         onToggleTransactionCleared={onToggleTransactionCleared}
+        filterConditions={filterConditions}
+        filterConditionsOp={filterConditionsOp}
+        onChangeFilters={setFilters}
       />
     </>
   );

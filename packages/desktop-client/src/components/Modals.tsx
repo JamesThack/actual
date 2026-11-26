@@ -83,6 +83,7 @@ import { TrackingBalanceMenuModal } from './modals/TrackingBalanceMenuModal';
 import { TrackingBudgetMenuModal } from './modals/TrackingBudgetMenuModal';
 import { TrackingBudgetMonthMenuModal } from './modals/TrackingBudgetMonthMenuModal';
 import { TrackingBudgetSummaryModal } from './modals/TrackingBudgetSummaryModal';
+import { TransactionFiltersModal } from './modals/TransactionFiltersModal';
 import { TransactionTableColumnsModal } from './modals/TransactionTableColumnsModal';
 import { TransferModal } from './modals/TransferModal';
 import { TransferOwnership } from './modals/TransferOwnership';
@@ -295,6 +296,9 @@ export function Modals() {
 
         case 'all-accounts-menu':
           return <AllAccountsMenuModal key={key} {...modal.options} />;
+
+        case 'transaction-filters':
+          return <TransactionFiltersModal key={key} {...modal.options} />;
 
         case 'account-reconcile':
           return <AccountReconcileModal key={key} {...modal.options} />;

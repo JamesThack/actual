@@ -887,7 +887,7 @@ function newInput(item) {
   return { ...item, inputKey: uuidv4() };
 }
 
-function ConditionsList({
+export function ConditionsList({
   conditionsOp,
   conditions,
   editorStyle,

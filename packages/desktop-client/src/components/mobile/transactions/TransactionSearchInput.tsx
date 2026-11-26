@@ -1,4 +1,5 @@
 import React, { useEffect, useEffectEvent, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import { useLocation } from 'react-router';
 
 import { styles } from '@actual-app/components/styles';
@@ -11,11 +12,14 @@ import { useUrlParam } from '#hooks/useUrlParam';
 type TransactionSearchInputProps = {
   placeholder: string;
   onSearch: (searchText: string) => void;
+  /** Shown to the right of the search box, e.g. a filter button. */
+  rightContent?: ReactNode;
 };
 
 export function TransactionSearchInput({
   placeholder,
   onSearch,
+  rightContent,
 }: TransactionSearchInputProps) {
   const location = useLocation();
   // Keep the search in the URL so it survives opening a transaction and
@@ -46,6 +50,7 @@ export function TransactionSearchInput({
         flexDirection: 'row',
         alignItems: 'center',
         backgroundColor: theme.mobilePageBackground,
+        gap: 10,
         padding: 10,
         width: '100%',
       }}
@@ -67,6 +72,7 @@ export function TransactionSearchInput({
           borderColor: theme.formInputBorder,
         }}
       />
+      {rightContent}
     </View>
   );
 }

@@ -1,22 +1,27 @@
 import React from 'react';
 import type { ComponentProps } from 'react';
-import { Trans, useTranslation } from 'react-i18next';
+import { useTranslation } from 'react-i18next';
 
-import { SvgFilter } from '@actual-app/components/icons/v1';
 import { Label } from '@actual-app/components/label';
-import { Text } from '@actual-app/components/text';
 import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
 import type { IntegerAmount } from '@actual-app/core/shared/util';
-import type { TransactionEntity } from '@actual-app/core/types/models';
+import type {
+  RuleConditionEntity,
+  TransactionEntity,
+} from '@actual-app/core/types/models';
 
 import { PullToRefresh } from '#components/mobile/PullToRefresh';
 import { CellValue, CellValueText } from '#components/spreadsheet/CellValue';
 import { DisplayPayeeProvider } from '#hooks/useDisplayPayee';
 import { SelectedProvider, useSelected } from '#hooks/useSelected';
 import { useSheetValue } from '#hooks/useSheetValue';
+import { pushModal } from '#modals/modalsSlice';
+import { useDispatch } from '#redux';
 import type { Binding, SheetFields, SheetNames } from '#spreadsheet';
 
+import { TransactionFilterButton } from './TransactionFilterButton';
+import { TransactionFilterChips } from './TransactionFilterChips';
 import { TransactionList } from './TransactionList';
 import { TransactionSearchInput } from './TransactionSearchInput';
 
@@ -48,7 +53,13 @@ type TransactionListWithBalancesProps = {
   showMakeTransfer?: boolean;
   isReconciling?: boolean;
   onToggleTransactionCleared?: (transaction: TransactionEntity) => void;
-  filtered?: boolean;
+  filterConditions?: RuleConditionEntity[];
+  filterConditionsOp?: 'and' | 'or';
+  /** Shows the filter button when given. */
+  onChangeFilters?: (
+    conditions: RuleConditionEntity[],
+    conditionsOp: 'and' | 'or',
+  ) => void;
 };
 
 export function TransactionListWithBalances({
@@ -68,9 +79,30 @@ export function TransactionListWithBalances({
   showMakeTransfer = false,
   isReconciling = false,
   onToggleTransactionCleared,
-  filtered = false,
+  filterConditions = [],
+  filterConditionsOp = 'and',
+  onChangeFilters,
 }: TransactionListWithBalancesProps) {
   const selectedInst = useSelected('transactions', [...transactions], []);
+  const dispatch = useDispatch();
+
+  const onOpenFilters = () => {
+    if (!onChangeFilters) {
+      return;
+    }
+    dispatch(
+      pushModal({
+        modal: {
+          name: 'transaction-filters',
+          options: {
+            conditions: filterConditions,
+            conditionsOp: filterConditionsOp,
+            onApply: onChangeFilters,
+          },
+        },
+      }),
+    );
+  };
 
   return (
     <DisplayPayeeProvider transactions={transactions}>
@@ -98,22 +130,34 @@ export function TransactionListWithBalances({
               <>
                 <View style={{ flexBasis: '33%' }} />
                 <Balance balance={balance} />
-                <View
-                  style={{
-                    flexBasis: '33%',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  {filtered && <AppliedFiltersChip />}
-                </View>
+                <View style={{ flexBasis: '33%' }} />
               </>
             )}
           </View>
           <TransactionSearchInput
             placeholder={searchPlaceholder}
             onSearch={onSearch}
+            rightContent={
+              onChangeFilters && (
+                <TransactionFilterButton
+                  filterCount={filterConditions.length}
+                  onPress={onOpenFilters}
+                />
+              )
+            }
           />
+          {onChangeFilters && (
+            <TransactionFilterChips
+              conditions={filterConditions}
+              onEdit={onOpenFilters}
+              onRemove={condition =>
+                onChangeFilters(
+                  filterConditions.filter(c => c !== condition),
+                  filterConditionsOp,
+                )
+              }
+            />
+          )}
         </View>
         <PullToRefresh
           isPullable={!isLoading && !!onRefresh}
@@ -139,27 +183,6 @@ export function TransactionListWithBalances({
         </PullToRefresh>
       </SelectedProvider>
     </DisplayPayeeProvider>
-  );
-}
-
-function AppliedFiltersChip() {
-  return (
-    <View
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 6,
-        backgroundColor: theme.pillBackgroundSelected,
-        color: theme.pillTextSelected,
-        borderRadius: 15,
-        padding: '4px 10px',
-      }}
-    >
-      <SvgFilter width={12} height={12} style={{ flexShrink: 0 }} />
-      <Text size="small" style={{ fontWeight: 500 }}>
-        <Trans>Filters applied</Trans>
-      </Text>
-    </View>
   );
 }
 
