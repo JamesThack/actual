@@ -1,10 +1,9 @@
 import React, { useCallback, useMemo } from 'react';
 import type { CSSProperties } from 'react';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 
 import { Button } from '@actual-app/components/button';
 import { useResponsive } from '@actual-app/components/hooks/useResponsive';
-import { SvgCheveronRight } from '@actual-app/components/icons/v1';
 import { SvgViewShow } from '@actual-app/components/icons/v2';
 import { Label } from '@actual-app/components/label';
 import { styles } from '@actual-app/components/styles';
@@ -31,6 +30,7 @@ import { useSyncedPref } from '#hooks/useSyncedPref';
 import type { Binding } from '#spreadsheet';
 import { envelopeBudget, trackingBudget } from '#spreadsheet/bindings';
 
+import { BudgetSummaryCard } from './BudgetSummaryCard';
 import { ExpenseGroupList } from './ExpenseGroupList';
 import { IncomeGroup } from './IncomeGroup';
 
@@ -40,6 +40,23 @@ export const PILL_STYLE: CSSProperties = {
   borderRadius: 16,
   color: theme.pillText,
   backgroundColor: theme.pillBackgroundLight,
+};
+
+export const GROUP_CARD_STYLE: CSSProperties = {
+  marginLeft: 10,
+  marginRight: 10,
+  borderRadius: 16,
+  overflow: 'hidden',
+  border: `1px solid ${theme.tableBorder}`,
+  boxShadow: 'none',
+};
+
+// Tappable amounts in the budget rows read as plain numbers; only the
+// balance keeps a tinted pill so the status stands out.
+export const AMOUNT_BUTTON_STYLE: CSSProperties = {
+  borderRadius: 16,
+  color: theme.pillText,
+  backgroundColor: 'transparent',
 };
 
 export function getColumnWidth({
@@ -62,180 +79,92 @@ export function getColumnWidth({
 type ToBudgetProps = {
   toBudget: Binding<'envelope-budget', 'to-budget'>;
   onPress: () => void;
-  show3Columns: boolean;
 };
 
-function ToBudget({ toBudget, onPress, show3Columns }: ToBudgetProps) {
+function ToBudget({ toBudget, onPress }: ToBudgetProps) {
   const { t } = useTranslation();
-  const amount = useSheetValue(toBudget) ?? 0;
   const format = useFormat();
-  const sidebarColumnWidth = getColumnWidth({ show3Columns, isSidebar: true });
+  const amount = useSheetValue(toBudget) ?? 0;
+  const available =
+    useSheetValue<'envelope-budget', 'available-funds'>(
+      envelopeBudget.incomeAvailable,
+    ) ?? 0;
+  const totalBudgeted = -(
+    useSheetValue<'envelope-budget', 'total-budgeted'>(
+      envelopeBudget.totalBudgeted,
+    ) ?? 0
+  );
 
   return (
-    <View
-      style={{
-        flexDirection: 'row',
-        justifyContent: 'flex-start',
-        alignItems: 'center',
-        width: sidebarColumnWidth,
-      }}
-    >
-      <Button variant="bare" onPress={onPress}>
-        <View>
-          <View>
-            <AutoTextSize
-              as={Label}
-              minFontSizePx={6}
-              maxFontSizePx={12}
-              mode="oneline"
-              title={amount < 0 ? t('Overbudgeted') : t('To Budget')}
-              style={{
-                ...(amount < 0 ? styles.smallText : {}),
-                color: theme.formInputText,
-                flexShrink: 0,
-                textAlign: 'left',
-              }}
-            />
-          </View>
-          <CellValue binding={toBudget} type="financial">
-            {({ type, value }) => (
-              <View>
-                <PrivacyFilter>
-                  <AutoTextSize
-                    key={value}
-                    as={Text}
-                    minFontSizePx={6}
-                    maxFontSizePx={12}
-                    mode="oneline"
-                    style={{
-                      ...styles.tnum,
-                      fontSize: 12,
-                      fontWeight: '700',
-                      color:
-                        amount < 0
-                          ? theme.toBudgetNegative
-                          : amount > 0
-                            ? theme.toBudgetPositive
-                            : theme.budgetNumberNeutral,
-                    }}
-                  >
-                    {format(value, type)}
-                  </AutoTextSize>
-                </PrivacyFilter>
-              </View>
-            )}
-          </CellValue>
-        </View>
-        <SvgCheveronRight
-          style={{
-            flexShrink: 0,
-            color: theme.pageTextLight,
-            marginLeft: 5,
-          }}
-          width={14}
-          height={14}
-        />
-      </Button>
-    </View>
+    <BudgetSummaryCard
+      label={amount < 0 ? t('Overbudgeted') : t('To Budget')}
+      amount={format(amount, 'financial')}
+      amountColor={
+        amount < 0
+          ? theme.toBudgetNegative
+          : amount > 0
+            ? theme.toBudgetPositive
+            : theme.budgetNumberNeutral
+      }
+      progress={available > 0 ? totalBudgeted / available : null}
+      footer={
+        <>
+          <Text>
+            <Trans>Budgeted</Trans>{' '}
+            <PrivacyFilter>
+              <Text style={{ ...styles.tnum, color: theme.tableText }}>
+                {format(totalBudgeted, 'financial')}
+              </Text>
+            </PrivacyFilter>
+          </Text>
+          <Text>
+            <Trans>Available</Trans>{' '}
+            <PrivacyFilter>
+              <Text style={{ ...styles.tnum, color: theme.tableText }}>
+                {format(available, 'financial')}
+              </Text>
+            </PrivacyFilter>
+          </Text>
+        </>
+      }
+      onPress={onPress}
+    />
   );
 }
 
 type SavedProps = {
   projected: boolean;
   onPress: () => void;
-  show3Columns: boolean;
 };
 
-function Saved({ projected, onPress, show3Columns }: SavedProps) {
+function Saved({ projected, onPress }: SavedProps) {
   const { t } = useTranslation();
+  const format = useFormat();
   const binding = projected
     ? trackingBudget.totalBudgetedSaved
     : trackingBudget.totalSaved;
-
   const saved = useSheetValue<'tracking-budget', typeof binding>(binding) || 0;
-  const format = useFormat();
   const isNegative = saved < 0;
-  const sidebarColumnWidth = getColumnWidth({ show3Columns, isSidebar: true });
 
   return (
-    <View
-      style={{
-        flexDirection: 'row',
-        justifyContent: 'flex-start',
-        alignItems: 'center',
-        width: sidebarColumnWidth,
-      }}
-    >
-      <Button variant="bare" onPress={onPress}>
-        <View style={{ alignItems: 'flex-start' }}>
-          {projected ? (
-            <View>
-              <AutoTextSize
-                as={Label}
-                minFontSizePx={6}
-                maxFontSizePx={12}
-                mode="oneline"
-                title={t('Projected savings')}
-                style={{
-                  color: theme.formInputText,
-                  textAlign: 'left',
-                  fontSize: 12,
-                }}
-              />
-            </View>
-          ) : (
-            <Label
-              title={isNegative ? t('Overspent') : t('Saved')}
-              style={{
-                color: theme.formInputText,
-                textAlign: 'left',
-              }}
-            />
-          )}
-
-          <CellValue<'tracking-budget', typeof binding>
-            binding={binding}
-            type="financial"
-          >
-            {({ type, value }) => (
-              <View>
-                <PrivacyFilter>
-                  <AutoTextSize
-                    key={value}
-                    as={Text}
-                    minFontSizePx={6}
-                    maxFontSizePx={12}
-                    mode="oneline"
-                    style={{
-                      ...styles.tnum,
-                      textAlign: 'left',
-                      fontSize: 12,
-                      fontWeight: '700',
-                      color: projected
-                        ? theme.warningText
-                        : isNegative
-                          ? theme.errorTextDark
-                          : theme.formInputText,
-                    }}
-                  >
-                    {format(value, type)}
-                  </AutoTextSize>
-                </PrivacyFilter>
-              </View>
-            )}
-          </CellValue>
-        </View>
-        <SvgCheveronRight
-          style={{
-            flexShrink: 0,
-            color: theme.pageTextLight,
-            marginLeft: 5,
-          }}
-          width={14}
-          height={14}
-        />
-      </Button>
-    </View>
+    <BudgetSummaryCard
+      label={
+        projected
+          ? t('Projected savings')
+          : isNegative
+            ? t('Overspent')
+            : t('Saved')
+      }
+      amount={format(saved, 'financial')}
+      amountColor={
+        projected
+          ? theme.warningText
+          : isNegative
+            ? theme.errorTextDark
+            : theme.tableText
+      }
+      onPress={onPress}
+    />
   );
 }
 
@@ -379,7 +308,7 @@ export function BudgetTable({
         <View
           data-testid="budget-table"
           style={{
-            backgroundColor: theme.pageBackground,
+            backgroundColor: theme.mobilePageBackground,
             minHeight: '100vh',
             paddingBottom: MOBILE_NAV_HEIGHT,
           }}
@@ -441,158 +370,211 @@ function BudgetTableHeader({
     <View
       data-testid="budget-table-header"
       style={{
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'center',
         flexShrink: 0,
-        padding: '10px 15px',
-        paddingLeft: 10,
-        backgroundColor: monthUtils.isCurrentMonth(month)
-          ? theme.budgetHeaderCurrentMonth
-          : theme.budgetHeaderOtherMonth,
-        borderBottomWidth: 1,
-        borderColor: theme.tableBorder,
+        backgroundColor: theme.mobilePageBackground,
       }}
     >
-      <View
-        style={{
-          width: sidebarColumnWidth,
-          flexDirection: 'row',
-          justifyContent: 'flex-start',
-          alignItems: 'center',
-        }}
-      >
+      <View style={{ padding: '12px 10px 4px' }}>
         {budgetType === 'tracking' ? (
           <Saved
             projected={month >= monthUtils.currentMonth()}
             onPress={onShowBudgetSummary}
-            show3Columns={show3Columns}
           />
         ) : (
           <ToBudget
             toBudget={envelopeBudget.toBudget}
             onPress={onShowBudgetSummary}
-            show3Columns={show3Columns}
           />
         )}
       </View>
       <View
         style={{
           flexDirection: 'row',
-          justifyContent: 'flex-end',
+          justifyContent: 'space-between',
           alignItems: 'center',
+          padding: '8px 22px 8px 10px',
         }}
       >
-        {(show3Columns || !showSpentColumn) && (
-          <CellValue<'envelope-budget' | 'tracking-budget', 'total-budgeted'>
-            binding={
-              budgetType === 'tracking'
-                ? trackingBudget.totalBudgetedExpense
-                : envelopeBudget.totalBudgeted
-            }
-            type="financial"
-          >
-            {({ type: formatType, value }) => (
-              <Button
-                variant="bare"
-                isDisabled={show3Columns}
-                onPress={toggleSpentColumn}
-                style={{
-                  ...buttonStyle,
-                  width: columnWidth,
-                }}
-              >
-                <View style={{ flex: 1, alignItems: 'flex-end' }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                    {!show3Columns && (
-                      <SvgViewShow
-                        width={12}
-                        height={12}
-                        style={{
-                          flexShrink: 0,
-                          color: theme.pageTextSubdued,
-                          marginRight: 5,
-                        }}
-                      />
-                    )}
+        <Text
+          style={{
+            width: sidebarColumnWidth,
+            paddingLeft: 10,
+            fontSize: 12,
+            color: theme.pageTextSubdued,
+          }}
+        >
+          <Trans>Category</Trans>
+        </Text>
+        <View
+          style={{
+            flexDirection: 'row',
+            justifyContent: 'flex-end',
+            alignItems: 'center',
+          }}
+        >
+          {(show3Columns || !showSpentColumn) && (
+            <CellValue<'envelope-budget' | 'tracking-budget', 'total-budgeted'>
+              binding={
+                budgetType === 'tracking'
+                  ? trackingBudget.totalBudgetedExpense
+                  : envelopeBudget.totalBudgeted
+              }
+              type="financial"
+            >
+              {({ type: formatType, value }) => (
+                <Button
+                  variant="bare"
+                  isDisabled={show3Columns}
+                  onPress={toggleSpentColumn}
+                  style={{
+                    ...buttonStyle,
+                    width: columnWidth,
+                  }}
+                >
+                  <View style={{ flex: 1, alignItems: 'flex-end' }}>
+                    <View
+                      style={{ flexDirection: 'row', alignItems: 'center' }}
+                    >
+                      {!show3Columns && (
+                        <SvgViewShow
+                          width={12}
+                          height={12}
+                          style={{
+                            flexShrink: 0,
+                            color: theme.pageTextSubdued,
+                            marginRight: 5,
+                          }}
+                        />
+                      )}
+                      <View>
+                        <AutoTextSize
+                          as={Label}
+                          minFontSizePx={8}
+                          maxFontSizePx={12}
+                          mode="multiline"
+                          title={t('Budgeted')}
+                          style={{
+                            color: theme.pageTextSubdued,
+                            paddingRight: 4,
+                          }}
+                        />
+                      </View>
+                    </View>
                     <View>
-                      <AutoTextSize
-                        as={Label}
-                        minFontSizePx={8}
-                        maxFontSizePx={12}
-                        mode="multiline"
-                        title={t('Budgeted')}
-                        style={{ color: theme.formInputText, paddingRight: 4 }}
-                      />
+                      <PrivacyFilter>
+                        <AutoTextSize
+                          key={value}
+                          as={Text}
+                          minFontSizePx={6}
+                          maxFontSizePx={12}
+                          mode="oneline"
+                          style={{
+                            ...amountStyle,
+                            paddingRight: 4,
+                          }}
+                        >
+                          {format(
+                            budgetType === 'tracking' ? value : -value,
+                            formatType,
+                          )}
+                        </AutoTextSize>
+                      </PrivacyFilter>
                     </View>
                   </View>
-                  <View>
-                    <PrivacyFilter>
-                      <AutoTextSize
-                        key={value}
-                        as={Text}
-                        minFontSizePx={6}
-                        maxFontSizePx={12}
-                        mode="oneline"
-                        style={{
-                          ...amountStyle,
-                          paddingRight: 4,
-                        }}
-                      >
-                        {format(
-                          budgetType === 'tracking' ? value : -value,
-                          formatType,
-                        )}
-                      </AutoTextSize>
-                    </PrivacyFilter>
+                </Button>
+              )}
+            </CellValue>
+          )}
+          {(show3Columns || showSpentColumn) && (
+            <CellValue<'envelope-budget' | 'tracking-budget', 'total-spent'>
+              binding={
+                budgetType === 'tracking'
+                  ? trackingBudget.totalSpent
+                  : envelopeBudget.totalSpent
+              }
+              type="financial"
+            >
+              {({ type, value }) => (
+                <Button
+                  variant="bare"
+                  isDisabled={show3Columns}
+                  onPress={toggleSpentColumn}
+                  style={{
+                    ...buttonStyle,
+                    width: columnWidth,
+                  }}
+                >
+                  <View style={{ flex: 1, alignItems: 'flex-end' }}>
+                    <View
+                      style={{ flexDirection: 'row', alignItems: 'center' }}
+                    >
+                      {!show3Columns && (
+                        <SvgViewShow
+                          width={12}
+                          height={12}
+                          style={{
+                            flexShrink: 0,
+                            color: theme.pageTextSubdued,
+                            marginRight: 5,
+                          }}
+                        />
+                      )}
+                      <View>
+                        <AutoTextSize
+                          as={Label}
+                          minFontSizePx={6}
+                          maxFontSizePx={12}
+                          mode="oneline"
+                          title={t('Spent')}
+                          style={{
+                            color: theme.pageTextSubdued,
+                            paddingRight: 4,
+                          }}
+                        />
+                      </View>
+                    </View>
+                    <View>
+                      <PrivacyFilter>
+                        <AutoTextSize
+                          key={value}
+                          as={Text}
+                          minFontSizePx={6}
+                          maxFontSizePx={12}
+                          mode="oneline"
+                          style={{
+                            ...amountStyle,
+                            paddingRight: 4,
+                          }}
+                        >
+                          {format(value, type)}
+                        </AutoTextSize>
+                      </PrivacyFilter>
+                    </View>
                   </View>
-                </View>
-              </Button>
-            )}
-          </CellValue>
-        )}
-        {(show3Columns || showSpentColumn) && (
-          <CellValue<'envelope-budget' | 'tracking-budget', 'total-spent'>
+                </Button>
+              )}
+            </CellValue>
+          )}
+          <CellValue<'envelope-budget' | 'tracking-budget', 'total-leftover'>
             binding={
               budgetType === 'tracking'
-                ? trackingBudget.totalSpent
-                : envelopeBudget.totalSpent
+                ? trackingBudget.totalLeftover
+                : envelopeBudget.totalBalance
             }
             type="financial"
           >
             {({ type, value }) => (
-              <Button
-                variant="bare"
-                isDisabled={show3Columns}
-                onPress={toggleSpentColumn}
-                style={{
-                  ...buttonStyle,
-                  width: columnWidth,
-                }}
-              >
-                <View style={{ flex: 1, alignItems: 'flex-end' }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                    {!show3Columns && (
-                      <SvgViewShow
-                        width={12}
-                        height={12}
-                        style={{
-                          flexShrink: 0,
-                          color: theme.pageTextSubdued,
-                          marginRight: 5,
-                        }}
-                      />
-                    )}
-                    <View>
-                      <AutoTextSize
-                        as={Label}
-                        minFontSizePx={6}
-                        maxFontSizePx={12}
-                        mode="oneline"
-                        title={t('Spent')}
-                        style={{ color: theme.formInputText, paddingRight: 4 }}
-                      />
-                    </View>
+              <View style={{ width: columnWidth }}>
+                <View style={{ flex: 1, alignItems: 'flex-end !important' }}>
+                  <View>
+                    <AutoTextSize
+                      as={Label}
+                      minFontSizePx={6}
+                      maxFontSizePx={12}
+                      mode="oneline"
+                      title={t('Balance')}
+                      style={{ color: theme.pageTextSubdued }}
+                    />
                   </View>
                   <View>
                     <PrivacyFilter>
@@ -602,59 +584,17 @@ function BudgetTableHeader({
                         minFontSizePx={6}
                         maxFontSizePx={12}
                         mode="oneline"
-                        style={{
-                          ...amountStyle,
-                          paddingRight: 4,
-                        }}
+                        style={amountStyle}
                       >
                         {format(value, type)}
                       </AutoTextSize>
                     </PrivacyFilter>
                   </View>
                 </View>
-              </Button>
+              </View>
             )}
           </CellValue>
-        )}
-        <CellValue<'envelope-budget' | 'tracking-budget', 'total-leftover'>
-          binding={
-            budgetType === 'tracking'
-              ? trackingBudget.totalLeftover
-              : envelopeBudget.totalBalance
-          }
-          type="financial"
-        >
-          {({ type, value }) => (
-            <View style={{ width: columnWidth }}>
-              <View style={{ flex: 1, alignItems: 'flex-end !important' }}>
-                <View>
-                  <AutoTextSize
-                    as={Label}
-                    minFontSizePx={6}
-                    maxFontSizePx={12}
-                    mode="oneline"
-                    title={t('Balance')}
-                    style={{ color: theme.formInputText }}
-                  />
-                </View>
-                <View>
-                  <PrivacyFilter>
-                    <AutoTextSize
-                      key={value}
-                      as={Text}
-                      minFontSizePx={6}
-                      maxFontSizePx={12}
-                      mode="oneline"
-                      style={amountStyle}
-                    >
-                      {format(value, type)}
-                    </AutoTextSize>
-                  </PrivacyFilter>
-                </View>
-              </View>
-            </View>
-          )}
-        </CellValue>
+        </View>
       </View>
     </View>
   );

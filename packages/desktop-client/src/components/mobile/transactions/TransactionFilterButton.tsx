@@ -30,8 +30,8 @@ export function TransactionFilterButton({
         flexShrink: 0,
         width: styles.mobileMinHeight,
         height: styles.mobileMinHeight,
-        borderRadius: 6,
-        border: `1px solid ${theme.formInputBorder}`,
+        borderRadius: 12,
+        border: `1px solid ${isActive ? theme.pillBorderSelected : theme.tableBorder}`,
         backgroundColor: isActive
           ? theme.pillBackgroundSelected
           : theme.tableBackground,

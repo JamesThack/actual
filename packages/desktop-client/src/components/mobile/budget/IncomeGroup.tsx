@@ -22,7 +22,7 @@ import { useFormat } from '#hooks/useFormat';
 import { useSyncedPref } from '#hooks/useSyncedPref';
 import { envelopeBudget, trackingBudget } from '#spreadsheet/bindings';
 
-import { getColumnWidth, ROW_HEIGHT } from './BudgetTable';
+import { getColumnWidth, GROUP_CARD_STYLE, ROW_HEIGHT } from './BudgetTable';
 import { IncomeCategoryList } from './IncomeCategoryList';
 
 type IncomeGroupProps = {
@@ -83,7 +83,7 @@ export function IncomeGroup({
         <Label title={t('Received')} style={{ width: columnWidth }} />
       </View>
 
-      <Card style={{ marginTop: 0 }}>
+      <Card style={{ ...GROUP_CARD_STYLE, marginTop: 6 }}>
         <IncomeGroupHeader
           group={categoryGroup}
           month={month}
@@ -134,8 +134,8 @@ function IncomeGroupHeader({
         paddingRight: 5,
         opacity: group.hidden ? 0.5 : undefined,
         backgroundColor: monthUtils.isCurrentMonth(month)
-          ? theme.budgetHeaderCurrentMonth
-          : theme.budgetHeaderOtherMonth,
+          ? theme.budgetCurrentMonth
+          : theme.budgetOtherMonth,
         ...style,
       }}
     >

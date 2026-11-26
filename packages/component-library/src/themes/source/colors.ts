@@ -101,7 +101,7 @@ export const colors = {
     dark: 'navy700',
     midnight: 'gray900',
   },
-  tableBorder: { light: 'navy100', dark: 'navy600', midnight: 'gray600' },
+  tableBorder: { light: 'navy100', dark: 'navy600', midnight: 'gray700' },
   tableBorderSelected: { all: { ref: 'accentBorder' } },
   tableBorderHover: { all: { ref: 'accentBorder' } },
   tableBorderSeparator: {
@@ -128,7 +128,11 @@ export const colors = {
   budgetNumberNegative: { all: { ref: 'numberNegative' } },
   budgetNumberZero: { all: { ref: 'tableTextSubdued' } },
   budgetNumberNeutral: { all: { ref: 'tableText' } },
-  budgetNumberPositive: { all: { ref: 'budgetNumberNeutral' } },
+  budgetNumberPositive: {
+    light: { ref: 'budgetNumberNeutral' },
+    dark: { ref: 'budgetNumberNeutral' },
+    midnight: { ref: 'numberPositive' },
+  },
   templateNumberFunded: { all: { ref: 'numberPositive' } },
   templateNumberUnderFunded: {
     light: 'orange700',
@@ -254,8 +258,16 @@ export const colors = {
 
   modalBackground: { light: 'white', dark: 'gray800', midnight: 'gray700' },
   modalBorder: { light: 'white', dark: 'navy600', midnight: 'gray200' },
-  mobileHeaderBackground: { all: { ref: 'accent' } },
-  mobileHeaderText: { all: { ref: 'accentContrast' } },
+  mobileHeaderBackground: {
+    light: { ref: 'accent' },
+    dark: { ref: 'accent' },
+    midnight: { ref: 'mobilePageBackground' },
+  },
+  mobileHeaderText: {
+    light: { ref: 'accentContrast' },
+    dark: { ref: 'accentContrast' },
+    midnight: 'gray100',
+  },
   mobileHeaderTextSubdued: {
     all: {
       raw: 'color-mix(in srgb, var(--color-mobileHeaderText) 75%, transparent)',
@@ -267,8 +279,8 @@ export const colors = {
     dark: 'navy700',
     midnight: 'gray900',
   },
-  mobileNavBackground: { light: 'white', dark: 'navy800', midnight: 'gray600' },
-  mobileNavItem: { light: 'gray300', dark: 'navy150', midnight: 'gray150' },
+  mobileNavBackground: { light: 'white', dark: 'navy800', midnight: 'gray800' },
+  mobileNavItem: { light: 'gray300', dark: 'navy150', midnight: 'gray300' },
   mobileNavItemSelected: { all: { ref: 'accentText' } },
   mobileAccountText: { all: 'blue800' },
   mobileTransactionSelected: { all: { ref: 'accentBorder' } },

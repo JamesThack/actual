@@ -28,6 +28,7 @@ import { envelopeBudget, trackingBudget } from '#spreadsheet/bindings';
 import { BalanceCell } from './BalanceCell';
 import { BudgetCell } from './BudgetCell';
 import { getColumnWidth, ROW_HEIGHT } from './BudgetTable';
+import { ProgressBar } from './ProgressBar';
 import { SpentCell } from './SpentCell';
 
 type ExpenseCategoryNameProps = {
@@ -79,17 +80,19 @@ function ExpenseCategoryName({
             justifyContent: 'flex-start',
           }}
         >
-          <Text
-            style={{
-              ...styles.lineClamp(2),
-              width: sidebarColumnWidth,
-              textAlign: 'left',
-              ...styles.smallText,
-            }}
-            data-testid="category-name"
-          >
-            {category.name}
-          </Text>
+          <View style={{ width: sidebarColumnWidth, gap: 6 }}>
+            <Text
+              style={{
+                ...styles.lineClamp(2),
+                textAlign: 'left',
+                ...styles.smallText,
+              }}
+              data-testid="category-name"
+            >
+              {category.name}
+            </Text>
+            <CategorySpendingBar category={category} />
+          </View>
           <SvgCheveronRight
             style={{ flexShrink: 0, color: theme.tableTextSubdued }}
             width={14}
@@ -99,6 +102,45 @@ function ExpenseCategoryName({
       </Button>
     </View>
   );
+}
+
+type CategorySpendingBarProps = {
+  category: CategoryEntity;
+};
+
+function CategorySpendingBar({ category }: CategorySpendingBarProps) {
+  const [budgetType = 'envelope'] = useSyncedPref('budgetType');
+  const budgeted =
+    useSheetValue<'envelope-budget' | 'tracking-budget', 'budget'>(
+      budgetType === 'tracking'
+        ? trackingBudget.catBudgeted(category.id)
+        : envelopeBudget.catBudgeted(category.id),
+    ) ?? 0;
+  const spent = -(
+    useSheetValue<'envelope-budget' | 'tracking-budget', 'sum-amount'>(
+      budgetType === 'tracking'
+        ? trackingBudget.catSumAmount(category.id)
+        : envelopeBudget.catSumAmount(category.id),
+    ) ?? 0
+  );
+  const balance =
+    useSheetValue<'envelope-budget' | 'tracking-budget', 'leftover'>(
+      budgetType === 'tracking'
+        ? trackingBudget.catBalance(category.id)
+        : envelopeBudget.catBalance(category.id),
+    ) ?? 0;
+
+  const progress = budgeted > 0 ? spent / budgeted : spent > 0 ? 1 : 0;
+  const color =
+    balance < 0
+      ? theme.numberNegative
+      : progress >= 1
+        ? theme.tableTextSubdued
+        : progress >= 0.9
+          ? theme.warningText
+          : theme.numberPositive;
+
+  return <ProgressBar progress={progress} color={color} />;
 }
 
 type ExpenseCategoryCellsProps = {

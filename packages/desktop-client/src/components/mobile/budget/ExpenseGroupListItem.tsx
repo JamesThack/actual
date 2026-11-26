@@ -25,7 +25,7 @@ import { useFormat } from '#hooks/useFormat';
 import { useSyncedPref } from '#hooks/useSyncedPref';
 import { envelopeBudget, trackingBudget } from '#spreadsheet/bindings';
 
-import { getColumnWidth, ROW_HEIGHT } from './BudgetTable';
+import { getColumnWidth, GROUP_CARD_STYLE, ROW_HEIGHT } from './BudgetTable';
 import { ExpenseCategoryList } from './ExpenseCategoryList';
 
 type ExpenseGroupListItemProps = ComponentPropsWithoutRef<
@@ -83,8 +83,9 @@ export function ExpenseGroupListItem({
     <GridListItem textValue={categoryGroup.name} {...props}>
       <Card
         style={{
-          marginTop: 4,
-          marginBottom: 4,
+          ...GROUP_CARD_STYLE,
+          marginTop: 6,
+          marginBottom: 6,
         }}
       >
         <ExpenseGroupHeader
@@ -149,8 +150,8 @@ export function ExpenseGroupHeader({
         paddingRight: 5,
         opacity: isHidden ? 0.5 : undefined,
         backgroundColor: monthUtils.isCurrentMonth(month)
-          ? theme.budgetHeaderCurrentMonth
-          : theme.budgetHeaderOtherMonth,
+          ? theme.budgetCurrentMonth
+          : theme.budgetOtherMonth,
       }}
     >
       <ExpenseGroupName

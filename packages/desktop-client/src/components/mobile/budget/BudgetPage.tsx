@@ -639,20 +639,24 @@ function Banners({ month, onBudgetAction }) {
 }
 
 function Banner({ type = 'info', children }) {
+  const statusColor =
+    type === 'critical'
+      ? theme.errorBackground
+      : type === 'warning'
+        ? theme.warningBackground
+        : theme.noticeBackground;
+
   return (
     <Card
       style={{
         height: 50,
-        marginTop: 10,
-        marginBottom: 10,
-        padding: 10,
+        margin: '10px 10px 0',
+        padding: '10px 10px 10px 14px',
         justifyContent: 'center',
-        backgroundColor:
-          type === 'critical'
-            ? theme.errorBackground
-            : type === 'warning'
-              ? theme.warningBackground
-              : theme.noticeBackground,
+        borderRadius: 16,
+        boxShadow: 'none',
+        border: `1px solid ${statusColor}`,
+        backgroundColor: `color-mix(in srgb, ${statusColor} 35%, ${theme.tableBackground})`,
       }}
     >
       {children}

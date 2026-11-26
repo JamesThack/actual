@@ -52,6 +52,7 @@ type AccountHeaderProps<SheetFieldName extends SheetFields<'account'>> = {
   amount: Binding<'account', SheetFieldName>;
   style?: CSSProperties;
   showCheveronDown?: boolean;
+  isTotal?: boolean;
   onPress?: () => void;
 };
 
@@ -61,6 +62,7 @@ function AccountHeader<SheetFieldName extends SheetFields<'account'>>({
   amount,
   style = {},
   showCheveronDown = false,
+  isTotal = false,
   onPress,
 }: AccountHeaderProps<SheetFieldName>) {
   const { t } = useTranslation();
@@ -68,47 +70,110 @@ function AccountHeader<SheetFieldName extends SheetFields<'account'>>({
 
   const Cheveron = showCheveronDown ? SvgCheveronDown : SvgCheveronRight;
 
+  const pressedClassName = css({
+    '&[data-pressed], &[data-hovered]': {
+      transform: 'translateY(1px)',
+    },
+  });
+
+  if (isTotal) {
+    return (
+      <Button
+        variant="bare"
+        aria-label={t('View {{name}} transactions', { name })}
+        onPress={onPress ? onPress : () => navigate(`/accounts/${id}`)}
+        style={{
+          margin: '12px 10px 6px',
+          padding: '16px 18px',
+          flexDirection: 'column',
+          alignItems: 'stretch',
+          gap: 6,
+          borderRadius: 18,
+          backgroundColor: theme.tableBackground,
+          border: `1px solid ${theme.tableBorder}`,
+          ...style,
+        }}
+        className={pressedClassName}
+      >
+        <View
+          style={{
+            flexDirection: 'row',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+          }}
+        >
+          <Text
+            style={{ fontSize: 13, color: theme.tableTextSubdued }}
+            data-testid="name"
+          >
+            {name}
+          </Text>
+          <Cheveron
+            style={{ flexShrink: 0, color: theme.tableTextSubdued }}
+            width={14}
+            height={14}
+          />
+        </View>
+        <CellValue binding={amount} type="financial">
+          {props => (
+            <CellValueText<'account', SheetFieldName>
+              {...props}
+              style={{
+                ...styles.tnum,
+                textAlign: 'left',
+                fontSize: 30,
+                fontWeight: 700,
+                letterSpacing: '-0.02em',
+                color: theme.tableText,
+              }}
+            />
+          )}
+        </CellValue>
+      </Button>
+    );
+  }
+
   return (
     <Button
       variant="bare"
       aria-label={t('View {{name}} transactions', { name })}
       onPress={onPress ? onPress : () => navigate(`/accounts/${id}`)}
       style={{
-        height: ROW_HEIGHT,
+        height: 44,
         width: '100%',
-        padding: '0 18px',
-        color: theme.pageTextLight,
+        padding: '0 20px',
+        marginTop: 8,
+        color: theme.pageTextSubdued,
         ...style,
       }}
-      // to match the feel of the other account buttons
       className={css([
+        pressedClassName,
         {
           '&[data-pressed], &[data-hovered]': {
             backgroundColor: 'transparent',
-            transform: 'translateY(1px)',
           },
         },
       ])}
     >
       <View style={{ flex: 1, alignItems: 'center', flexDirection: 'row' }}>
-        <Text size="extra-large" data-testid="name">
+        <Text style={{ fontSize: 13, fontWeight: 600 }} data-testid="name">
           {name}
         </Text>
         <Cheveron
           style={{
             flexShrink: 0,
-            color: theme.pageTextLight,
-            marginLeft: 5,
+            color: theme.pageTextSubdued,
+            marginLeft: 4,
           }}
-          width={styles.text.fontSize}
-          height={styles.text.fontSize}
+          width={12}
+          height={12}
         />
       </View>
       <CellValue binding={amount} type="financial">
         {props => (
           <CellValueText<'account', SheetFieldName>
             {...props}
-            style={{ ...styles.text }}
+            style={{ ...styles.tnum, fontSize: 13, fontWeight: 600 }}
           />
         )}
       </CellValue>
@@ -164,7 +229,7 @@ function AccountListItem({
             backgroundColor: theme.tableBackground,
             border: 'none',
             borderRadius: 0,
-            paddingLeft: 8,
+            padding: '0 14px',
           }}
           data-testid="account-list-item"
           onPress={() => onSelect(account)}
@@ -172,31 +237,54 @@ function AccountListItem({
           <View
             style={{
               flex: 1,
+              minWidth: 0,
               alignItems: 'center',
               flexDirection: 'row',
+              gap: 12,
             }}
           >
             <View
+              aria-hidden
               style={{
-                backgroundColor: isPending
-                  ? theme.sidebarItemBackgroundPending
-                  : isFailed
-                    ? theme.sidebarItemBackgroundFailed
-                    : theme.sidebarItemBackgroundPositive,
-                marginRight: '6px',
-                width: 8,
+                position: 'relative',
+                width: 34,
+                height: 34,
                 flexShrink: 0,
-                height: 8,
-                borderRadius: 8,
-                opacity: isConnected ? 1 : 0,
+                borderRadius: 10,
+                alignItems: 'center',
+                justifyContent: 'center',
+                fontSize: 14,
+                fontWeight: 700,
+                backgroundColor: theme.accentSubtle,
+                color: theme.accentSubtleText,
               }}
-            />
+            >
+              {account.name.trim().charAt(0).toUpperCase()}
+              {isConnected && (
+                <View
+                  style={{
+                    position: 'absolute',
+                    right: -3,
+                    bottom: -3,
+                    width: 10,
+                    height: 10,
+                    borderRadius: 10,
+                    border: `2px solid ${theme.tableBackground}`,
+                    backgroundColor: isPending
+                      ? theme.sidebarItemBackgroundPending
+                      : isFailed
+                        ? theme.sidebarItemBackgroundFailed
+                        : theme.sidebarItemBackgroundPositive,
+                  }}
+                />
+              )}
+            </View>
             <TextOneLine
               style={{
                 ...styles.text,
-                fontSize: 17,
-                fontWeight: 600,
-                color: isUpdated ? theme.mobileAccountText : theme.pillText,
+                fontSize: 16,
+                fontWeight: 500,
+                color: isUpdated ? theme.mobileAccountText : theme.tableText,
               }}
               data-testid="account-name"
             >
@@ -208,9 +296,11 @@ function AccountListItem({
               <CellValueText<'account', 'balance'>
                 {...props}
                 style={{
+                  ...styles.tnum,
                   fontSize: 16,
+                  fontWeight: 600,
                   ...makeAmountFullStyle(props.value, {
-                    positiveColor: theme.numberPositive,
+                    positiveColor: theme.tableText,
                     negativeColor: theme.numberNegative,
                     zeroColor: theme.numberNeutral,
                   }),
@@ -364,6 +454,7 @@ function AllAccountList({
               id={ALL_ACCOUNTS_ID}
               name={t('All accounts')}
               amount={getAllAccountsBalance()}
+              isTotal
             />
             {onBudgetAccounts.length > 0 && (
               <AccountHeader
@@ -397,7 +488,7 @@ function AllAccountList({
                 name={t('Closed')}
                 onPress={onToggleClosedAccounts}
                 amount={getClosedAccountsBalance()}
-                style={{ marginTop: 30 }}
+                style={{ marginTop: 20 }}
                 showCheveronDown={showClosedAccounts}
               />
             )}
@@ -512,9 +603,9 @@ const AccountList = forwardRef<HTMLDivElement, AccountListProps>(
         style={{
           display: 'flex',
           flexDirection: 'column',
-          margin: '0 8px',
+          margin: '0 10px',
           border: `1px solid ${theme.tableBorder}`,
-          borderRadius: 8,
+          borderRadius: 16,
           overflow: 'hidden',
         }}
       >

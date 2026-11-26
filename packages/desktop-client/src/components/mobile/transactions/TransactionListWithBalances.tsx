@@ -3,6 +3,7 @@ import type { ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Label } from '@actual-app/components/label';
+import { styles } from '@actual-app/components/styles';
 import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
 import type { IntegerAmount } from '@actual-app/core/shared/util';
@@ -292,20 +293,25 @@ function Balance({ balance }: BalanceProps) {
   const { t } = useTranslation();
   return (
     <View style={{ flexBasis: '33%' }}>
-      <Label title={t('Balance')} style={{ textAlign: 'center' }} />
+      <Label
+        title={t('Balance')}
+        style={{ textAlign: 'center', color: theme.pageTextSubdued }}
+      />
       <TransactionListBalanceCellValue binding={balance} type="financial">
         {props => (
           <CellValueText
             {...props}
             style={{
-              fontSize: 18,
+              ...styles.tnum,
+              fontSize: 28,
               textAlign: 'center',
-              fontWeight: '500',
+              fontWeight: '700',
+              letterSpacing: '-0.02em',
               color:
                 props.value < 0
                   ? theme.numberNegative
                   : props.value > 0
-                    ? theme.numberPositive
+                    ? theme.pageText
                     : theme.numberNeutral,
             }}
             data-testid="transactions-balance"

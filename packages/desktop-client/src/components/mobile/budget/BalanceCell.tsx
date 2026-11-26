@@ -22,7 +22,7 @@ import { useSyncedPref } from '#hooks/useSyncedPref';
 import type { Binding } from '#spreadsheet';
 import { envelopeBudget, trackingBudget } from '#spreadsheet/bindings';
 
-import { getColumnWidth, PILL_STYLE } from './BudgetTable';
+import { getColumnWidth } from './BudgetTable';
 
 // Room for the goal progress ring, its gap and the pill padding
 const RING_RESERVE = 28;
@@ -116,8 +116,13 @@ export function BalanceCell({
         return (
           <Button
             variant="bare"
+            // Carries the status color so the pill can tint itself from it
+            className={defaultClassName}
             style={{
-              ...PILL_STYLE,
+              borderRadius: 16,
+              fontWeight: 600,
+              backgroundColor:
+                'color-mix(in srgb, currentColor 14%, transparent)',
               // AutoTextSize leaves alignItems on the button, so set it back
               ...(hasRing && { gap: 4, alignItems: 'center' }),
               maxWidth: columnWidth,

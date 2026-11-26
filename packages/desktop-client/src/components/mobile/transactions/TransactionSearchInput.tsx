@@ -69,7 +69,8 @@ export function TransactionSearchInput({
         height={styles.mobileMinHeight}
         style={{
           backgroundColor: theme.tableBackground,
-          borderColor: theme.formInputBorder,
+          borderColor: theme.tableBorder,
+          borderRadius: 12,
         }}
       />
       {rightContent}

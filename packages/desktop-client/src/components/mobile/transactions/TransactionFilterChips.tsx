@@ -45,8 +45,9 @@ export function TransactionFilterChips({
             alignItems: 'center',
             maxWidth: '100%',
             borderRadius: 15,
-            backgroundColor: theme.pillBackground,
-            color: theme.pillText,
+            border: `1px solid ${theme.pillBorderSelected}`,
+            backgroundColor: theme.pillBackgroundSelected,
+            color: theme.pillTextSelected,
           }}
         >
           <Button

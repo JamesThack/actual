@@ -221,12 +221,12 @@ export function TransactionList({
                 <Header
                   style={{
                     ...styles.smallText,
-                    backgroundColor: theme.pageBackground,
-                    color: theme.tableHeaderText,
+                    fontWeight: 600,
+                    backgroundColor: theme.mobilePageBackground,
+                    color: theme.pageTextSubdued,
                     display: 'flex',
-                    justifyContent: 'center',
-                    paddingBottom: 4,
-                    paddingTop: 4,
+                    justifyContent: 'flex-start',
+                    padding: '12px 16px 6px',
                     position: 'sticky',
                     top: '0',
                     width: '100%',
