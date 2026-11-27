@@ -2,13 +2,15 @@
 import React, { Fragment, useEffect, useEffectEvent } from 'react';
 import { useLocation } from 'react-router';
 
+import { useResponsive } from '@actual-app/components/hooks/useResponsive';
 import { send } from '@actual-app/core/platform/client/connection';
 import * as monthUtils from '@actual-app/core/shared/months';
 
+import { useCloseWatcher } from '#hooks/useCloseWatcher';
 import { useMetadataPref } from '#hooks/useMetadataPref';
 import { useModalState } from '#hooks/useModalState';
 import { SheetNameProvider } from '#hooks/useSheetName';
-import { closeModal } from '#modals/modalsSlice';
+import { closeModal, popModal } from '#modals/modalsSlice';
 import { useDispatch } from '#redux';
 
 import { EditSyncAccount } from './banksync/EditSyncAccount';
@@ -100,6 +102,7 @@ export function Modals() {
   const location = useLocation();
   const dispatch = useDispatch();
   const { modalStack } = useModalState();
+  const { isNarrowWidth } = useResponsive();
   const [budgetId] = useMetadataPref('id');
 
   const onCloseModal = useEffectEvent(() => {
@@ -115,6 +118,14 @@ export function Modals() {
   useEffect(() => {
     onCloseModal();
   }, [location]);
+
+  // On phones, the Android back gesture closes the top sheet instead of
+  // leaving the page underneath it.
+  useCloseWatcher(
+    isNarrowWidth && modalStack.length > 0,
+    () => dispatch(popModal()),
+    modalStack.length,
+  );
 
   const modals = modalStack
     .map((modal, idx) => {

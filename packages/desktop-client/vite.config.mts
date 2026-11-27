@@ -354,6 +354,8 @@ export default defineConfig(async ({ mode, command }) => {
     },
     server: {
       host: true,
+      // Lets the phone reach the dev server via `tailscale serve`
+      allowedHosts: ['.ts.net'],
       headers: devHeaders,
       port: +env.PORT || 5173,
       open: env.BROWSER

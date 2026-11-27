@@ -19,6 +19,33 @@ wins**.
 
 So the fork exists only to change **web/mobile frontend behaviour and looks**.
 
+## Deployment (how the phone gets the fork)
+
+The phone loads the fork from James's PC, over Tailscale:
+
+1. `yarn start` on the PC (dev server on port 3001).
+2. `tailscale serve` proxies **https://fedora-1.tail2390f4.ts.net:8443** to
+   `127.0.0.1:3001`. The rule persists across reboots. Check it with
+   `tailscale serve status`, remove it with `tailscale serve --https=8443 off`.
+3. The phone opens that URL in Chrome and installs it as an app.
+
+Things that must stay true for this to work:
+
+- **HTTPS is required.** The app's SQLite backend needs `SharedArrayBuffer`,
+  which only works on a secure, cross-origin-isolated page. Tailscale provides
+  the HTTPS; Vite's dev server sends the COOP/COEP headers, and they pass
+  through the proxy. A plain `http://100.x.x.x` address will not work.
+- **`vite.config.mts` has `allowedHosts: ['.ts.net']`.** Without it Vite
+  answers "Blocked request" for the Tailscale hostname. Keep it when merging
+  upstream.
+- **Don't touch the other serve rule.** The bare `https://fedora-1…ts.net`
+  address (port 443) is a separate rule that points to port 5006.
+- The phone app only works while the PC is on and `yarn start` is running.
+  It's a dev build, so there's no offline service worker. Reloading the app
+  picks up code changes.
+- To check a change end to end, load the URL at phone size with
+  `crossOriginIsolated === true`, not just `localhost:3001`.
+
 ## Never break the server contract
 
 The official server, and the official web app on the PC, share the same budget
@@ -49,7 +76,15 @@ If a feature seems to need any of these, stop and ask instead.
 ## Upstream rules that don't apply here
 
 - No release notes (`upcoming-release-notes/`), no PR template, no "Proof"
-  section, no 🤖 prefix for GitHub posts. Commit directly on branches in this
-  fork unless asked otherwise.
+  section, no 🤖 prefix for GitHub posts.
+
+## Git is James's job
+
+**Never run git commands that change anything**: no commit, add, stash,
+checkout, restore, reset, branch, merge, rebase, push or PRs. James handles
+all of it. Read-only commands like `git status`, `git diff` and `git log` are
+fine for understanding the code. When work is done, leave the changes
+uncommitted in the working tree and don't offer to commit.
+
 - Keep the code-quality rules: TypeScript, i18n with `Trans`, lint, and
   typecheck. Keep diffs tidy so merging upstream later stays painless.

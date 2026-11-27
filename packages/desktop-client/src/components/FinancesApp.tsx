@@ -18,6 +18,7 @@ import { useLocalPref } from '#hooks/useLocalPref';
 import { useMetaThemeColor } from '#hooks/useMetaThemeColor';
 import { useNavigate } from '#hooks/useNavigate';
 import { useNewsNotification } from '#hooks/useNewsNotification';
+import { usePageTransition } from '#hooks/usePageTransition';
 import { ScrollProvider } from '#hooks/useScrollListener';
 import { addNotification } from '#notifications/notificationsSlice';
 import { useDispatch, useSelector } from '#redux';
@@ -207,6 +208,7 @@ export function FinancesApp() {
   ]);
 
   const scrollableRef = useRef<HTMLDivElement>(null);
+  usePageTransition(scrollableRef);
 
   return (
     <TourProvider>

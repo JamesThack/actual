@@ -17,7 +17,7 @@
       crossorigin="use-credentials"
     />
     <meta name="msapplication-TileColor" content="#5c3dbb" />
-    <meta name="theme-color" content="#5c3dbb" />
+    <meta name="theme-color" content="#080811" />
 
     <style type="text/css">
       html,
@@ -108,6 +108,41 @@
       }
       body {
         overflow: hidden;
+        /* No rubber-band bounce or browser pull-to-refresh on the page */
+        overscroll-behavior: none;
+      }
+
+      /* Touch devices: behave like an installed app, not a web page */
+      @media (pointer: coarse) {
+        * {
+          -webkit-tap-highlight-color: transparent;
+        }
+        body {
+          -webkit-user-select: none;
+          user-select: none;
+          /* No long-press "copy / share / open link" callout */
+          -webkit-touch-callout: none;
+        }
+        input,
+        textarea,
+        [contenteditable],
+        [contenteditable] * {
+          -webkit-user-select: text;
+          user-select: text;
+          -webkit-touch-callout: default;
+        }
+        button,
+        a,
+        [role='button'],
+        [role='row'],
+        [role='gridcell'] {
+          /* Remove the double-tap-to-zoom delay on taps */
+          touch-action: manipulation;
+        }
+        img,
+        svg {
+          -webkit-user-drag: none;
+        }
       }
 
       .cm-theme-dark {

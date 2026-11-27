@@ -226,6 +226,33 @@ budgetTypes.forEach(budgetType => {
       ).toHaveCount(0);
     });
 
+    test('a close request (Android back) closes only the top sheet', async () => {
+      const budgetPage = await navigation.goToBudgetPage();
+      const categoryName = await budgetPage.getCategoryNameForRow(0);
+      const categoryMenuModal = await budgetPage.openCategoryMenu(categoryName);
+      await categoryMenuModal.editNotes();
+      await expect(page.getByRole('dialog')).toHaveCount(2);
+
+      // Esc is a close request too, like the Android back gesture. Moving
+      // focus out of the sheet means only the CloseWatcher can handle it.
+      const blurActiveElement = () =>
+        page.evaluate(() => {
+          if (document.activeElement instanceof HTMLElement) {
+            document.activeElement.blur();
+          }
+        });
+
+      await blurActiveElement();
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('dialog')).toHaveCount(1);
+      await expect(categoryMenuModal.heading).toHaveText(categoryName);
+
+      await blurActiveElement();
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      await expect(page).toHaveURL(/\/budget$/);
+    });
+
     test("checks that clicking the left arrow in the page header shows the previous month's budget", async () => {
       const budgetPage = await navigation.goToBudgetPage();
 
